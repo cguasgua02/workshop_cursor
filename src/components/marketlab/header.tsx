@@ -1,38 +1,73 @@
-import Image from "next/image";
 import Link from "next/link";
 
-import { isSupabaseConnected } from "@/lib/supabase/config";
+import { BrandMark } from "@/components/marketlab/brand-mark";
+import { HeaderAuth } from "@/components/marketlab/header-auth";
+import { ThemeToggle } from "@/components/marketlab/theme-toggle";
+import { getAuthHeaderState } from "@/lib/auth/queries";
+import { cn } from "@/lib/utils";
 
-function StatusBadge({ children }: { children: React.ReactNode }) {
+function NavLink({
+  href,
+  label,
+  active,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+}) {
   return (
-    <div className="flex items-center gap-2 rounded-full border border-[#00d395]/30 bg-[#00d395]/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-md shadow-[0_0_15px_rgba(0,211,149,0.15)]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#00d395] animate-pulse" />
-      {children}
-    </div>
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-accent text-accent-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      {label}
+    </Link>
   );
 }
 
-export function Header() {
+export async function Header({ currentPath }: { currentPath?: string }) {
+  const auth = await getAuthHeaderState();
+  const marketsActive =
+    currentPath === "/markets" || currentPath?.startsWith("/markets/");
+  const positionsActive = currentPath === "/positions";
+
   return (
-    <header className="border-b border-white/10 bg-[#080a0d] text-white">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-5 sm:flex-row sm:justify-between">
-        <div>
-          <Link href="/" className="block">
-            <Image
-              src="/logo/logo-marketlab.webp"
-              alt="MarketLab"
-              width={677}
-              height={369}
-              className="h-24 w-44 object-contain"
-              priority
-            />
+    <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center gap-2 sm:gap-5">
+          <Link
+            href="/markets"
+            className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label="MarketLab home"
+          >
+            <BrandMark />
           </Link>
+          <nav
+            aria-label="Main"
+            className="flex items-center gap-1 rounded-full border bg-card/60 p-1"
+          >
+            <NavLink
+              href="/markets"
+              label="Markets"
+              active={Boolean(marketsActive)}
+            />
+            <NavLink
+              href="/positions"
+              label="My Positions"
+              active={positionsActive}
+            />
+          </nav>
         </div>
-        <div className="flex flex-col items-center gap-2 sm:items-end">
-          <StatusBadge>Cursor Workshop / Quito</StatusBadge>
-          {isSupabaseConnected ? (
-            <StatusBadge>Supabase Connected</StatusBadge>
-          ) : null}
+
+        <div className="flex items-center gap-2">
+          <HeaderAuth auth={auth} />
+          <ThemeToggle />
         </div>
       </div>
     </header>
